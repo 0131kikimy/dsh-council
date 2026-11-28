@@ -2,7 +2,7 @@
 
 > **一句话说明**：让你的 AI 不再"一个人说了算"——它会先想清楚"做成什么样算好"，再派给**执行者**去做，由**检验者**按标准逐条验收，不达标自动返工，直到达标后再自己抽查一遍才交付给你。
 
-适用环境：DeepSeek Harness（DSH）桌面版或命令行版，已安装 Agent Teams。
+适用环境：DeepSeek Harness（DSH）桌面版或命令行版。支持 **0.2.2-rc.2 及以后**（teammates 即普通 subagent）与 **rc.1 旧版**（`dsh-experimental-agent-team`）两套接口，启动时自动识别。
 
 ---
 
@@ -70,7 +70,7 @@ AI 单打独斗时有两个常见毛病：
 ### 前置条件
 
 - DeepSeek Harness（桌面版或 CLI）
-- 已启用 **Agent Teams**（`@deepseek-ai/dsh-experimental-agent-team`）
+- 已挂载子代理能力：新版用 `@deepseek-ai/dsh-subagent` + `dsh-subagent-spawn-in-process`（由 `dsh-base` 自带）；rc.1 用 `@deepseek-ai/dsh-experimental-agent-team`
 - Node.js ≥ 22.19.0
 
 ### 安装步骤
@@ -306,8 +306,15 @@ Leader 用 `council_verdict` 记录结论：
 **Q：装好了但 AI 不用它？**
 A：直接说"用 council 跑这个任务"。若还不用，可能是任务本身不可检验（比如"帮我想个名字"），那是正确行为。
 
-**Q：报错说没有 Agent Teams？**
-A：本插件依赖 Agent Teams 服务。插件本身能加载，但 `council_*` 会如实报错。安装 `@deepseek-ai/dsh-experimental-agent-team` + `@deepseek-ai/dsh-experimental-tool-agent-team` 后**重开会话**。
+**Q：报错说"没有可用的团队能力"？**
+A：先看报错原文，它会区分两种情况：
+
+| 报错 | 含义 | 处理 |
+|---|---|---|
+| **接口版本不匹配** | `ctx.agentTeams` 存在但没有 `spawnTeammate`，且没有 `ctx.subagents` | 升级 DSH，或换用适配旧接口的插件版本 |
+| **没有可用的团队能力** | 两个服务都不在 | 确认 `dsh-subagent` 已挂载，然后重开会话 |
+
+新版**不需要**打开「Use Agent Teams」开关就能建人——那个开关只管共享任务板（`team_task_*`）。
 
 **Q：装完没反应？**
 A：**重开会话**。已存在的会话保持启动时的插件版本。
@@ -380,7 +387,18 @@ SMOKE PASSED
 - 成员被重新唤醒（新 agent 实例）时自动重装工具限制
 - 不静态 import 任何 `@deepseek-ai/*`，入口加载时这些包未必可见
 
-**兼容的 Harness 版本**：0.2.2-rc.1 系列（`ctx.agentTeams` / `ctx.tools.restrict` / `ctx.systemPrompt.section` / `agent/created` 事件）。
+**兼容的 Harness 版本**：0.2.2-rc.1（旧 Team 接口）与 0.2.2-rc.2+（teammates 即 subagent）双兼容。运行时用 `detectTeamMode()` 自动识别：
+
+| 形态 | 判定条件 | 建人 / 发消息走哪条路 |
+|---|---|---|
+| `legacy` | `agentTeams.spawnTeammate` + `listMembers` | `ctx.agentTeams.*` |
+| `subagent` | `ctx.subagents.startActivation` + `listDescendants` | `ctx.subagents.*` |
+| `none` | 两者都没有 | 报错并说明缺什么 |
+
+**两个必须记住的坑**（都已写进回归测试）：
+
+1. **不能用 `ctx.get('x') ?? ctx.x` 探测服务。** Cordis 的 ctx 是代理，直读未在 `inject` 里声明的服务属性会**抛异常**而不是返回 `undefined`；该异常发生在 `apply` 期间会让整个插件 `fiberPhase=failed`，工具一个都不注册，表面上却像"插件是开着的"。
+2. **`tools.restrict()` 必须在 agent 作用域调用**（`agent.ctx`），否则会抛"requires a scoped context"。
 
 ---
 

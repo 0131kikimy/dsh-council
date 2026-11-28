@@ -12,10 +12,11 @@
 
 import { resolveConfig } from './lib/config.js';
 import { installCouncilTools } from './lib/tools.js';
+import { detectTeamMode, unavailableReason } from './lib/team.js';
 import { renderCriteria } from './lib/briefs.js';
 
 /** 插件版本（与 package.json 同步）。 */
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 /** 协议提示词在 prompt 中的位置：紧跟在 Team 协作策略之后。 */
 const PROTOCOL_ORDER = 650;
@@ -81,9 +82,11 @@ export function apply(ctx, config) {
     }
   };
 
-  const teams = ctx.get('agentTeams');
-  if (!teams) {
-    log('未检测到 Agent Teams（dsh-experimental-agent-team）；council_* 会被调用时如实报错。请启用 Agent Teams 后重开会话。', 'warn');
+  const mode = detectTeamMode(ctx);
+  if (mode === 'none') {
+    log(`没有可用的团队能力：${unavailableReason(ctx)}`, 'warn');
+  } else {
+    log(`团队接口形态：${mode === 'legacy' ? 'rc.1 旧接口（agentTeams.spawnTeammate）' : 'rc.2+ 新接口（subagents）'}`);
   }
 
   // ── 工具 ──────────────────────────────────────────────────────────────────
@@ -132,7 +135,7 @@ export function apply(ctx, config) {
     scoped.delete(agent);
   });
 
-  log(`启动完成（v${VERSION}，执行者 ${active.executorName}，检验者 ${active.verifierName}，上限 ${active.maxRounds} 轮，Team 服务${teams ? '可用' : '不可用'}）`);
+  log(`启动完成（v${VERSION}，执行者 ${active.executorName}，检验者 ${active.verifierName}，上限 ${active.maxRounds} 轮，团队能力 ${mode}）`);
 
   // 刻意不返回值。宿主卸载插件时会撤销本 fiber 上的注册。
   return undefined;
