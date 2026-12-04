@@ -20,9 +20,10 @@ assert.equal(detectTeamMode(staleCtx), 'none', '残留的 agentTeams 不应被�
 assert.equal(detectTeamMode(emptyCtx), 'none');
 
 const stale = unavailableReason(staleCtx);
-assert.ok(stale.includes('接口版本不匹配'), `应说明版本不匹配，实际：${stale}`);
-assert.ok(stale.includes('spawnTeammate'), `应点出缺失的方法，实际：${stale}`);
+assert.ok(stale.includes('团队能力尚未就绪'), `应说明冷启动未就绪，实际：${stale}`);
+assert.ok(stale.includes('ctx.subagents') || stale.includes('dsh-subagent'), `应指出缺失的服务，实际：${stale}`);
 assert.ok(!stale.includes('没装'), `不应再说"没装"，实际：${stale}`);
+assert.ok(stale.includes('spawnTeammate') || stale.includes('agentTeams'), `应点出具体服务，实际：${stale}`);
 
 const empty = unavailableReason(emptyCtx);
 assert.ok(empty.includes('没有可用的团队能力'), `实际：${empty}`);
@@ -57,5 +58,5 @@ const newCtx = {
 assert.equal(detectTeamMode(newCtx), 'subagent');
 
 console.log('REGRESSION PASSED');
-console.log('  残留 agentTeams → 报"接口版本不匹配"，不再误报"没装"');
+console.log('  残留 agentTeams + 无 subagents → 报"团队能力尚未就绪"，不再误报"没装"');
 console.log('  旧接口 → legacy；新接口 → subagent');

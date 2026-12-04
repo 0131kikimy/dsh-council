@@ -16,7 +16,7 @@ import { detectTeamMode, unavailableReason } from './lib/team.js';
 import { renderCriteria } from './lib/briefs.js';
 
 /** 插件版本（与 package.json 同步）。 */
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 /** 协议提示词在 prompt 中的位置：紧跟在 Team 协作策略之后。 */
 const PROTOCOL_ORDER = 650;

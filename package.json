@@ -1,6 +1,6 @@
 {
   "name": "dsh-council",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "循环决议 · Council — 三智能体（Leader / 执行者 / 检验者）独立上下文的循环执行插件：Leader 与用户对话并分配任务，执行者动手，检验者按可被 Leader 修订的标准判定，直到达标后 Leader 终检并回复用户。",
   "type": "module",
   "main": "index.js",
@@ -23,7 +23,7 @@
     ".gitattributes"
   ],
   "scripts": {
-    "test": "node test/unit.mjs && node test/regression-team-detect.mjs && node test/regression-strict-context.mjs && node test/smoke.mjs"
+    "test": "node test/unit.mjs && node test/regression-team-detect.mjs && node test/regression-strict-context.mjs && node test/regression-cold-start.mjs && node test/smoke.mjs"
   },
   "keywords": [
     "deepseek-harness",
